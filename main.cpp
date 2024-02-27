@@ -1,5 +1,6 @@
 #include <SFML/Graphics.hpp>
 #include <cmath>
+#include <iostream>
 
 struct Point {
     float x, y;
@@ -45,19 +46,23 @@ Point distance(Point p1, Point p2){
     return new_point;
 }
 
-bool orientation(Point p1, Point p2, Point p3){
+int orientation(Point p1, Point p2, Point p3){
     Point delta1, delta2;
     delta1 = distance(p2, p1);
     delta2 = distance(p3, p2);
     int rotation = delta2.y * delta1.x - delta2.x * delta1.y;
 
-    if (rotation >= 0) return 1;
+    if (rotation > 0) return 1;
+    if (rotation == 0) return -1;
     else return 0;
 }
 
-int line_to_point_distance(Point p1, Point p2, Point p3){
-    int A,B,C;
-
+float line_to_point_distance(Point p1, Point p2, Point p3){
+    float A,B,C;
+    A = p2.y - p1.y;
+    B = p1.x - p2.x;
+    C = - p1.x * A - p1.y * B;
+    return fabs(A*p3.x + B*p3.y + C) / sqrt(A*A + B*B);
 }
 
 
@@ -143,12 +148,52 @@ std::vector<Point> Graham(std::vector<Point> points) {
     return hull_points;
 }
 
+std::pair<std::vector<Point>, Point> add_triangle(Point first_point, Point last_point, std::vector<Point> points){
+    std::vector<Point> top_points;
+    for (Point test_point : points){
+        if (orientation(first_point, last_point, test_point) == 0){
+            top_points.push_back(test_point);
+        }
+    }
+
+    std::vector<Point> to_hull;
+    if(top_points.empty()){
+        to_hull.push_back(first_point);
+        std::pair<std::vector<Point>, Point> output(to_hull, last_point);
+        return output;
+    }
+    Point furthest_point = top_points[0];
+    float furthest_distance = line_to_point_distance(first_point, last_point, furthest_point);
+    for (Point current_point : top_points){
+        float current_distance = line_to_point_distance(first_point, last_point, current_point);
+        if (current_distance > furthest_distance) {
+            furthest_distance = current_distance;
+            furthest_point = current_point;
+        }
+    }
+
+    std::pair<std::vector<Point>, Point> returned_info = add_triangle(first_point, furthest_point, top_points);
+    to_hull.reserve(returned_info.first.size());
+    to_hull.insert(to_hull.end(), returned_info.first.begin(), returned_info.first.end());
+    returned_info = add_triangle(returned_info.second, last_point, points);
+    to_hull.reserve(returned_info.first.size());
+    to_hull.insert(to_hull.end(), returned_info.first.begin(), returned_info.first.end());
+
+    return {to_hull, {0,0}};
+}
+
 std::vector<Point> Triangle(std::vector<Point> points){
     Point lowest = points[0], biggest = points[0];
     for (Point i : points) {
-        if (i.y > biggest.y) biggest = i;
-        if (i.y < lowest.y) lowest = i;
+        if (i.x > biggest.x) biggest = i;
+        if (i.x < lowest.x) lowest = i;
     }
+    std::vector<Point> hull_points;
+    hull_points = add_triangle(lowest, biggest, points).first;
+    std::vector<Point> second_half = add_triangle(biggest, lowest, points).first;
+    hull_points.reserve(second_half.size());
+    hull_points.insert(hull_points.end(), second_half.begin(), second_half.end());
+    return hull_points;
 }
 
 int main() {
@@ -158,6 +203,8 @@ int main() {
 
 
     std::vector<Point> points = {
+            {10.0f, 100.0f},
+            {100.0f, 100.0f},
             {10.0f,  10.0f},
             {10.0f,  500.0f},
             {500.0f, 10.0f},
@@ -167,10 +214,21 @@ int main() {
             {300.0f, 400.0f}
     };
 
+//    std::vector<Point> top_points;
+//    for (Point test_point : points){
+//        if (orientation(points[1], points[0], test_point) == 0){
+//            top_points.push_back(test_point);
+//        }
+//    }
+//
+//    for (Point test_point : top_points){
+//        std::cout << test_point.x << ' ' << test_point.y << std::endl;
+//    }
+
     std::vector<Point> hull_points;
 //    hull_points = simple_hull(points);
-    hull_points = Graham(points);
-
+//    hull_points = Graham(points);
+    hull_points = Triangle(points);
 
     sf::VertexArray hull(sf::LineStrip);
     hull.resize(hull_points.size());
