@@ -21,7 +21,7 @@ struct Point {
         y = other.y;
     }
 
-    static bool compare(const Point &p1, const Point &p2, const Point &reference) {
+    static bool compare_by_angle(const Point &p1, const Point &p2, const Point &reference) {
         // Calculate angles with respect to the reference point
         float angle1 = atan2(p1.y + reference.y, p1.x + reference.x);
         float angle2 = atan2(p2.y + reference.y, p2.x + reference.x);
@@ -55,7 +55,10 @@ bool orientation(Point p1, Point p2, Point p3){
     else return 0;
 }
 
+int line_to_point_distance(Point p1, Point p2, Point p3){
+    int A,B,C;
 
+}
 
 
 std::vector<Point> simple_hull(std::vector<Point> points) {
@@ -120,7 +123,7 @@ std::vector<Point> Graham(std::vector<Point> points) {
     points.erase(points.begin() + reference_pos);
 
     std::sort(points.begin(), points.end(), [&reference](const Point &p1, const Point &p2) {
-        return Point::compare(p1, p2, reference);
+        return Point::compare_by_angle(p1, p2, reference);
     });
     points.push_back(reference);
 
@@ -146,7 +149,6 @@ std::vector<Point> Triangle(std::vector<Point> points){
         if (i.y > biggest.y) biggest = i;
         if (i.y < lowest.y) lowest = i;
     }
-
 }
 
 int main() {
@@ -154,7 +156,7 @@ int main() {
     sf::RenderWindow window(sf::VideoMode(800, 600), "SFML Points Array Example");
     window.setFramerateLimit(30);
 
-    // Create an array (or vector) of sf::Vector2f points
+
     std::vector<Point> points = {
             {10.0f,  10.0f},
             {10.0f,  500.0f},
