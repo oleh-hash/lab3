@@ -227,8 +227,8 @@ int main() {
 
     std::vector<Point> hull_points;
 //    hull_points = simple_hull(points);
-//    hull_points = Graham(points);
-    hull_points = Triangle(points);
+    hull_points = Graham(points);
+//    hull_points = Triangle(points);
 
     sf::VertexArray hull(sf::LineStrip);
     hull.resize(hull_points.size());
@@ -268,78 +268,3 @@ int main() {
 
     return 0;
 }
-
-//int main() {
-//    sf::RenderWindow window(sf::VideoMode(800, 600), "SFML Animated Sine Waves");
-//
-//    sf::VertexArray sineWave(sf::LineStrip, 1000);
-//    sf::VertexArray sineWave2(sf::LineStrip, 1000);
-//
-//    sf::CircleShape circle(20);
-//    circle.setPosition(100.0f, 100.0f);
-//    int red = 0, green = 255;
-//    sf::Color color(red, green, 0);
-//    circle.setFillColor(color);
-//
-//
-//    sf::Time timer = sf::seconds(3);
-//
-//    sf::Clock clock;
-//
-//    float amplitude = 0.5f;
-//    float frequency = 10.0f;
-//    float waveWidth = 2.0f;
-//    int reverse = 1;
-//
-//    while (window.isOpen()) {
-//        sf::Event event;
-//        while (window.pollEvent(event)) {
-//            if (event.type == sf::Event::Closed)
-//                window.close();
-//        }
-//
-//        window.clear();
-//
-//        // Calculate and update the sine wave points
-//        for (int i = 0; i < 1000; ++i) {
-//            float x = i;
-//            float y = 300.0f + amplitude * std::sin(x / frequency) * waveWidth;
-//            sineWave[i].position = sf::Vector2f(x, y);
-//            sineWave[i].color = sf::Color::Blue;
-//
-//            float x2 = i;
-//            float y2 = 300.0f + amplitude * std::sin(x2 / frequency) * waveWidth * (-1);
-//            sineWave2[i].position = sf::Vector2f(x2, y2);
-//            sineWave2[i].color = sf::Color::Green;
-//
-//        }
-//        // Update of the game
-//
-//        sf::Time elapsed = clock.getElapsedTime();
-//
-//        if (elapsed >= timer){
-//            reverse *= -1;
-//
-//            int tmp = red;
-//            red = green;
-//            green = tmp;
-//            color.r = red;
-//            color.g = green;
-//            circle.setFillColor(color);
-//
-//            clock.restart();
-//        }
-//
-//        // Increase the wave width for the next frame
-//        waveWidth += 0.01f * reverse;
-//
-//        // Draw the pre-calculated sine wave
-//        window.draw(sineWave);
-//        window.draw(sineWave2);
-//        window.draw(circle);
-//
-//        window.display();
-//    }
-//
-//    return 0;
-//}
