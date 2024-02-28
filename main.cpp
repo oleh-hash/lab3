@@ -77,17 +77,16 @@ std::vector<Point> Keil(std::vector<Point> points) {
     });
 
     Point first_point = points[0];
-    std::vector<Point> left_points = {first_point},
-            right_points = {first_point};
-    float left_x = left_points.back().x, right_x = right_points.back().x;
-    bool right_updated = true, left_updated = true;
+    std::vector<Point> left_points, right_points;
+//    float left_x = left_points.back().x, right_x = right_points.back().x;
+//    bool right_updated = true, left_updated = true;
     float y_coordinate = first_point.y;
 
     Point left = first_point, right = first_point;
     for (int i = 0; i < points.size(); ++i) {
         while (y_coordinate == points[i].y && i < points.size()){
-            if (points[i].x > left.x) left = points[i];
-            if (points[i].x < right.x) right = points[i];
+            if (points[i].x < left.x) left = points[i];
+            if (points[i].x > right.x) right = points[i];
             i++;
         }
 
@@ -98,101 +97,22 @@ std::vector<Point> Keil(std::vector<Point> points) {
         y_coordinate = points[i].y;
         left = points[i], right = points[i];
     }
-
-
-
-/*
-    for (Point test_point : points) {
-
-        if (y_coordinate == test_point.y) {
-
-
-
-            if (test_point.x >= right_x) {
-                if (right_updated){
-                    right_points.back() = test_point;
-                    right_x = test_point.x;
-                } else {
-                    right_points.push_back(test_point);
-                    right_updated = true;
-                }
-
-            }
-            if(test_point.x <= left_x) {
-                if (left_updated){
-                left_points.back() = test_point;
-                left_x = test_point.x;
-                } else {
-                    left_points.push_back(test_point);
-                    left_updated = true;
-                }
-            }
-        } else {
-            if (test_point.x >= first_point.x) {
-                right_points.push_back(test_point);
-                left_x = first_point.x;
-                left_updated = false;
-            }
-            if (test_point.x <= first_point.x) {
-                left_points.push_back(test_point);
-                right_x = first_point.x;
-                right_updated = false;
-            }
-            y_coordinate = test_point.y;
-        }
-    }
-*/
-    float last_y = left_points.back().y;
-    bool left_or_right = false;
-    if (right_points.back().y > last_y) {
-        last_y = right_points.back().y;
-        left_or_right = true;
-    }
-    Point missing_last;
-    if (left_or_right) {
-        missing_last = left_points.back();
-        for (int i = points.size() - 1; i > 0; --i) {
-            if (points[i].y != last_y) break;
-            if (missing_last.x < points[i].x){
-                missing_last = points[i];
-            }
-        }
-    } else{
-        missing_last = right_points.back();
-        for (int i = points.size() - 1; i > 0; --i) {
-            if (points[i].y != last_y) break;
-            if (missing_last.x > points[i].x){
-                missing_last = points[i];
-            }
-        }
-    }
-
-//    if (missing_last)
-    for (int i = 2; i < left_points.size(); ++i) {
-        if (orientation(left_points[i - 2], left_points[i - 1], left_points[i]) == 0) {
-            left_points.erase(left_points.begin() + (i - 1));
-            i--;
-        }
-    }
-    std::vector<Point> hull_points = left_points;
-    for (int i = 2; i < right_points.size(); ++i) {
-        if (orientation(right_points[i - 2], right_points[i - 1], right_points[i]) == 0) {
-            right_points.erase(right_points.begin() + (i - 1));
-            i--;
-        }
-    }
-    hull_points.reserve(right_points.size());
-    std::reverse(right_points.begin(), right_points.end());
-
-    if (right_points.front() == hull_points.back()){
-        right_points.erase(right_points.begin());
-    }
-    if (right_points.back() == hull_points.front()){
+    if (left_points.back() == right_points.back()){
         right_points.pop_back();
     }
-
+    std::reverse(right_points.begin(), right_points.end());
+    std::vector<Point> hull_points = left_points;
+    hull_points.reserve(right_points.size());
     hull_points.insert(hull_points.end(), right_points.begin(), right_points.end());
-    hull_points.push_back(first_point);
+
+
+
+    for (int i = 2; i < hull_points.size(); ++i) {
+        if (orientation(hull_points[i-2], hull_points[i-1], hull_points[i]) != 0) {
+            hull_points.erase(hull_points.begin() + i-1);
+            i--;
+        }
+    }
 
     return hull_points;
 }
