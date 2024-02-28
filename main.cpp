@@ -17,15 +17,19 @@ struct Point {
         return x != other.x || y != other.y;
     }
 
-    bool operator=(const Point& other) {
+    bool operator=(const Point &other) {
         x = other.x;
         y = other.y;
     }
 
+    bool angle_compare(Point p1, Point p2){
+
+    }
+
     static bool compare_by_angle(const Point &p1, const Point &p2, const Point &reference) {
         // Calculate angles with respect to the reference point
-        float angle1 = atan2(p1.y + reference.y, p1.x + reference.x);
-        float angle2 = atan2(p2.y + reference.y, p2.x + reference.x);
+        float angle1 = atan2(p1.y - reference.y, p1.x - reference.x);
+        float angle2 = atan2(p2.y - reference.y, p2.x - reference.x);
 
         // Compare angles
         if (angle1 != angle2) {
@@ -33,20 +37,20 @@ struct Point {
         }
 
         // If angles are the same, compare distances
-        float dist1 = (p1.x - reference.x) * (p1.x - reference.x) + (p1.y - reference.y) * (p1.y - reference.y);
-        float dist2 = (p2.x - reference.x) * (p2.x - reference.x) + (p2.y - reference.y) * (p2.y - reference.y);
+        float dist1 = fabs((p1.x - reference.x) * (p1.x - reference.x) + (p1.y - reference.y) * (p1.y - reference.y));
+        float dist2 = fabs((p2.x - reference.x) * (p2.x - reference.x) + (p2.y - reference.y) * (p2.y - reference.y));
         return dist1 > dist2;
     }
 };
 
-Point distance(Point p1, Point p2){
+Point distance(Point p1, Point p2) {
     Point new_point;
     new_point.x = p1.x - p2.x;
     new_point.y = p1.y - p2.y;
     return new_point;
 }
 
-int orientation(Point p1, Point p2, Point p3){
+int orientation(Point p1, Point p2, Point p3) {
     Point delta1, delta2;
     delta1 = distance(p2, p1);
     delta2 = distance(p3, p2);
@@ -57,16 +61,83 @@ int orientation(Point p1, Point p2, Point p3){
     else return 0;
 }
 
-float line_to_point_distance(Point p1, Point p2, Point p3){
-    float A,B,C;
+float line_to_point_distance(Point p1, Point p2, Point p3) {
+    float A, B, C;
     A = p2.y - p1.y;
     B = p1.x - p2.x;
-    C = - p1.x * A - p1.y * B;
-    return fabs(A*p3.x + B*p3.y + C) / sqrt(A*A + B*B);
+    C = -p1.x * A - p1.y * B;
+    return fabs(A * p3.x + B * p3.y + C) / sqrt(A * A + B * B);
 }
 
 
-std::vector<Point> simple_hull(std::vector<Point> points) {
+std::vector<Point> Keil(std::vector<Point> points) {
+    std::sort(points.begin(), points.end(), [](const Point &a, const Point &b) {
+        return a.y < b.y;
+    });
+
+    Point first_point = points[0];
+    std::vector<Point> left_points = {first_point},
+            right_points = {first_point};
+    float left_x = left_points.back().x, right_x = right_points.back().x;
+
+    float y_coordinate = first_point.y;
+    for (Point test_point: points) {
+        if (y_coordinate == test_point.y) {
+            if (test_point.x >= first_point.x) {
+                if (test_point.x >= right_x) {
+                    right_points.back() = test_point;
+                    right_x - test_point.x;
+                }
+            }
+            if(test_point.x <= first_point.x) {
+                if (test_point.x <= left_x) {
+                    left_points.back() = test_point;
+                    left_x = test_point.x;
+                }
+            }
+        } else {
+            if (test_point.x >= first_point.x) {
+                right_points.push_back(test_point);
+                left_x = first_point.x;
+            }
+            if (test_point.x <= first_point.x) {
+                left_points.push_back(test_point);
+                right_x = first_point.x;
+            }
+            y_coordinate = test_point.y;
+        }
+    }
+
+    for (int i = 2; i < left_points.size(); ++i) {
+        if (orientation(left_points[i - 2], left_points[i - 1], left_points[i]) != 0) {
+            left_points.erase(left_points.begin() + (i - 1));
+            i--;
+        }
+    }
+    std::vector<Point> hull_points = left_points;
+    for (int i = 2; i < right_points.size(); ++i) {
+        if (!orientation(right_points[i - 2], right_points[i - 1], right_points[i])) {
+            right_points.erase(right_points.begin() + (i - 1));
+            i--;
+        }
+    }
+    hull_points.reserve(right_points.size());
+    std::reverse(right_points.begin(), right_points.end());
+
+    if (right_points.front() == hull_points.back()){
+        right_points.erase(right_points.begin());
+    }
+    if (right_points.back() == hull_points.front()){
+        right_points.pop_back();
+    }
+
+    hull_points.insert(hull_points.end(), right_points.begin(), right_points.end());
+    hull_points.push_back(first_point);
+
+    return hull_points;
+}
+
+std::vector<Point> Jarvis(std::vector<Point> points) {
     // Sort the vector based on the x-coordinate
     std::sort(points.begin(), points.end(), [](const Point &a, const Point &b) {
         return a.x < b.x;
@@ -118,8 +189,8 @@ std::vector<Point> simple_hull(std::vector<Point> points) {
 std::vector<Point> Graham(std::vector<Point> points) {
     Point reference = points[0];
     int reference_pos = 0;
-    for(int i = 0; i < points.size(); i++){
-        if(reference.y > points[i].y) {
+    for (int i = 0; i < points.size(); i++) {
+        if (reference.y > points[i].y) {
             reference = points[i];
             reference_pos = i;
         }
@@ -138,7 +209,7 @@ std::vector<Point> Graham(std::vector<Point> points) {
     hull_points.push_back(points[1]);
 
     for (int i = 2; i < points.size(); ++i) {
-        if (!orientation(*(hull_points.end() - 2), *(hull_points.end()-1), points[i])){
+        if (orientation(*(hull_points.end() - 2), *(hull_points.end() - 1), points[i]) == 0) {
             hull_points.erase(hull_points.end() - 1);
             i--;
         } else hull_points.push_back(points[i]);
@@ -151,21 +222,21 @@ std::vector<Point> Graham(std::vector<Point> points) {
 
 std::vector<Point> to_hull;
 
-void add_triangle(Point first_point, Point last_point, std::vector<Point> points){
+void add_triangle(Point first_point, Point last_point, std::vector<Point> points) {
     std::vector<Point> top_points;
-    for (Point test_point : points){
-        if (orientation(first_point, last_point, test_point) == 0){
+    for (Point test_point: points) {
+        if (orientation(first_point, last_point, test_point) == 0) {
             top_points.push_back(test_point);
         }
     }
 
-    if(top_points.empty()){
+    if (top_points.empty()) {
         to_hull.push_back(first_point);
         return;
     }
     Point furthest_point = top_points[0];
     float furthest_distance = line_to_point_distance(first_point, last_point, furthest_point);
-    for (Point current_point : top_points){
+    for (Point current_point: top_points) {
         float current_distance = line_to_point_distance(first_point, last_point, current_point);
         if (current_distance > furthest_distance) {
             furthest_distance = current_distance;
@@ -177,9 +248,9 @@ void add_triangle(Point first_point, Point last_point, std::vector<Point> points
     add_triangle(furthest_point, last_point, top_points);
 }
 
-std::vector<Point> Triangle(std::vector<Point> points){
+std::vector<Point> Triangle(std::vector<Point> points) {
     Point lowest = points[0], biggest = points[0];
-    for (Point i : points) {
+    for (Point i: points) {
         if (i.x > biggest.x) biggest = i;
         if (i.x < lowest.x) lowest = i;
     }
@@ -191,6 +262,12 @@ std::vector<Point> Triangle(std::vector<Point> points){
     return to_hull;
 }
 
+void Fortune(std::vector<Point> points) {
+    float sweeping_line = 0;
+
+
+}
+
 int main() {
     // Create a window
     sf::RenderWindow window(sf::VideoMode(800, 600), "SFML Points Array Example");
@@ -198,9 +275,9 @@ int main() {
 
 
     std::vector<Point> points = {
-            {10.0f, 100.0f},
+            {10.0f,  100.0f},
             {100.0f, 100.0f},
-            {10.0f,  10.0f},
+            {20.0f,  20.0f},
             {10.0f,  500.0f},
             {500.0f, 10.0f},
             {200.0f, 200.0f},
@@ -210,21 +287,12 @@ int main() {
             {400.0f, 500.0f}
     };
 
-//    std::vector<Point> top_points;
-//    for (Point test_point : points){
-//        if (orientation(points[1], points[0], test_point) == 0){
-//            top_points.push_back(test_point);
-//        }
-//    }
-//
-//    for (Point test_point : top_points){
-//        std::cout << test_point.x << ' ' << test_point.y << std::endl;
-//    }
 
     std::vector<Point> hull_points;
-//    hull_points = simple_hull(points);
+//    hull_points = Jarvis(points);
 //    hull_points = Graham(points);
-    hull_points = Triangle(points);
+//    hull_points = Triangle(points);
+    hull_points = Keil(points);
 
     sf::VertexArray hull(sf::LineStrip);
     hull.resize(hull_points.size());
