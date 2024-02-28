@@ -148,7 +148,10 @@ std::vector<Point> Graham(std::vector<Point> points) {
     return hull_points;
 }
 
-std::pair<std::vector<Point>, Point> add_triangle(Point first_point, Point last_point, std::vector<Point> points){
+
+std::vector<Point> to_hull;
+
+void add_triangle(Point first_point, Point last_point, std::vector<Point> points){
     std::vector<Point> top_points;
     for (Point test_point : points){
         if (orientation(first_point, last_point, test_point) == 0){
@@ -156,11 +159,9 @@ std::pair<std::vector<Point>, Point> add_triangle(Point first_point, Point last_
         }
     }
 
-    std::vector<Point> to_hull;
     if(top_points.empty()){
         to_hull.push_back(first_point);
-        std::pair<std::vector<Point>, Point> output(to_hull, last_point);
-        return output;
+        return;
     }
     Point furthest_point = top_points[0];
     float furthest_distance = line_to_point_distance(first_point, last_point, furthest_point);
@@ -172,14 +173,8 @@ std::pair<std::vector<Point>, Point> add_triangle(Point first_point, Point last_
         }
     }
 
-    std::pair<std::vector<Point>, Point> returned_info = add_triangle(first_point, furthest_point, top_points);
-    to_hull.reserve(returned_info.first.size());
-    to_hull.insert(to_hull.end(), returned_info.first.begin(), returned_info.first.end());
-    returned_info = add_triangle(returned_info.second, last_point, points);
-    to_hull.reserve(returned_info.first.size());
-    to_hull.insert(to_hull.end(), returned_info.first.begin(), returned_info.first.end());
-
-    return {to_hull, {0,0}};
+    add_triangle(first_point, furthest_point, top_points);
+    add_triangle(furthest_point, last_point, top_points);
 }
 
 std::vector<Point> Triangle(std::vector<Point> points){
@@ -188,12 +183,12 @@ std::vector<Point> Triangle(std::vector<Point> points){
         if (i.x > biggest.x) biggest = i;
         if (i.x < lowest.x) lowest = i;
     }
-    std::vector<Point> hull_points;
-    hull_points = add_triangle(lowest, biggest, points).first;
-    std::vector<Point> second_half = add_triangle(biggest, lowest, points).first;
-    hull_points.reserve(second_half.size());
-    hull_points.insert(hull_points.end(), second_half.begin(), second_half.end());
-    return hull_points;
+    add_triangle(lowest, biggest, points);
+    add_triangle(biggest, lowest, points);
+
+    to_hull.push_back(lowest);
+
+    return to_hull;
 }
 
 int main() {
@@ -211,7 +206,8 @@ int main() {
             {200.0f, 200.0f},
             {500.0f, 500.0f},
             {700.0f, 200.0f},
-            {300.0f, 400.0f}
+            {300.0f, 400.0f},
+            {400.0f, 500.0f}
     };
 
 //    std::vector<Point> top_points;
@@ -227,8 +223,8 @@ int main() {
 
     std::vector<Point> hull_points;
 //    hull_points = simple_hull(points);
-    hull_points = Graham(points);
-//    hull_points = Triangle(points);
+//    hull_points = Graham(points);
+    hull_points = Triangle(points);
 
     sf::VertexArray hull(sf::LineStrip);
     hull.resize(hull_points.size());
